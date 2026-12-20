@@ -1,12 +1,17 @@
-# Управляется Ansible
-[default]
-bantime  = {{ fail2ban_bantime }}
-findtime = {{ fail2ban_findtime }}
-maxretry = {{ fail2ban_maxretry }}
-ignoreip = {{ fail2ban_ignoreip | join(' ') }}
-backend  = systemd
+# Управляется Ansible, роль fail2ban
+[DEFAULT]
+bantime            = {{ fail2ban_bantime | default('1h') }}
+findtime           = {{ fail2ban_findtime | default('10m') }}
+maxretry           = {{ fail2ban_maxretry | default(3) }}
+ignoreip           = 127.0.0.1/8 ::1 {{ fail2ban_ignoreip | default([]) | join(' ') }}
+backend            = systemd
+bantime.increment  = true
+bantime.factor     = 2
+bantime.maxtime    = 1w
+banaction          = ufw
+banaction_allports = ufw
 
-[ssh]
+[sshd]
 enabled = true
-port    = ssh
-mode    = normal
+port    = {{ fail2ban_ssh_port | default(22) }}
+mode    = aggressive
