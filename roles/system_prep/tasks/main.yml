@@ -1,0 +1,66 @@
+---
+- name: Проверить соответствие имени хоста стандарту RFC 1123
+  ansible.builtin.assert:
+    that:
+      - system_hostname | length > 0
+      - system_hostname | length <= 63
+      - system_hostname is regex('^[a-zAZ0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$')
+    fail_msg: >-
+      Недопустимое имя хоста '{{ system_hostname }}'!
+      Согласно стандарту RFC 1123, имя должно содержать только латинские буквы,
+      начинаться и заканчиваться буквой или цифрой (без символов '_' и пробелов)
+  when: system_manage_hostname | bool
+
+- name: Установить имя хоста (hostname) в соответствии с inventory
+  ansible.builtin.hostname:
+    name: "{{ system_hostname }}"
+  when: system_manage_hostname | bool
+
+- name: прописать актуальный hostname в /etc/hosts (для корректной работы sudo)
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: "^127\\.0\\.1\\.1\\s+"
+    line: "127.0.1.1\t{{ system_hostname }}"
+    state: present
+  when: system_manage_hostname | bool
+
+- name: Установить пакет locales
+  ansible.builtin.apt:
+    name: locales
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Настроить часовой пояс системы
+  community.general.timezone:
+    name: "{{ system_timezone }}"
+
+- name: Сгенерировать выбранные системные локали
+  community.general.locale_gen:
+    name: "{{ item }}"
+    state: present
+  loop: "{{ system_locales }}"
+
+- name: Установить системную локаль по-умолчанию
+  ansible.builtin.command: "update-locale LANG={{ system_default_locale }} LC_ALL={{ system_default_locale }}"
+  changed_when: false
+
+- name: Развернуть .bashrc для указанных пользователей из шаблонов
+  ansible.builtin.template:
+    src: bashrc.j2
+    dest: "{{ '/root/.bashrc' if item == 'root' else '/home/' + item + '/.bashrc' }}"
+    owner: "{{ item }}"
+    group: "{{ item }}"
+    mode: "0644"
+  loop: "{{ system_bashrc_users }}"
+
+- name: Убедиться, что служба синхронизации времени systemd-timesyncd установлена и запущена
+  ansible.builtin.apt:
+    name: systemd-timesyncd
+    state: present
+
+- name: Включить службу systemd-timesyncd и синхронизацию NTP
+  ansible.builtin.service:
+    name: systemd-timesyncd
+    state: started
+    enabled: true

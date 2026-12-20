@@ -1,0 +1,24 @@
+---
+- name: Добавить публичный ключ для root
+  ansible.posix.authorized_key:
+    user: root
+    state: present
+    key: "{{ lookup('file', ssh_root_key_path) }}"
+
+- name: Убедиться что директория sshd_config.d существует
+  ansible.builtin.file:
+    path: /etc/ssh/sshd_config.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Применить конфигурацию безопасности из шаблона
+  ansible.builtin.template:
+    src: 01-ansible-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/01-production.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: "/usr/sbin/sshd -t -f %s"
+  notify: Restart SSH

@@ -1,0 +1,10 @@
+---
+ufw_extra_rules:
+  - rule: "allow"
+    port: "80"
+    proto: "tcp"
+    comment: "Allow HTTP"
+  - rule: "allow"
+    port: "443"
+    proto: "tcp"
+    comment: "Allow HTTPS"

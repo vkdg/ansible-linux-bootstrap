@@ -1,0 +1,11 @@
+---
+ufw_default_incoming_policy: "deny"
+ufw_default_outgoing_policy: "allow"
+
+ufw_rules:
+  - rule: "limit"
+    port: "22"
+    proto: "tcp"
+    comment: "Allow SSH with rate limiting"
+
+ufw_extra_rules: []

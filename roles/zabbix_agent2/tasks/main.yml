@@ -1,0 +1,99 @@
+---
+- name: Проверить, поддерживается ли операционная система
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['os_family'] in ['Debian']
+    fail_msg: "ОС {{ ansible_facts['distribution'] }} не поддерживается этой ролью"
+
+- name: Сообщить об использовании резервной версии агента для старой ОС
+  ansible.builtin.debug:
+    msg: >-
+      Для {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }} недоступен Zabbix {{ zabbix_version }}.
+      Будет установлена совместимая LTS-версия {{ zabbix_effective_version }}.
+  when: zabbix_use_fallback | bool
+
+- name: Установить репозиторий Zabbix
+  when: ansible_facts['os_family'] == 'Debian'
+  block:
+    - name: Скачать и установить пакет zabbix-release (.deb)
+      ansible.builtin.apt:
+        deb: "{{ zabbix_deb_release_url }}"
+        state: present
+
+    - name: Установить zabbix-agent2 (Debian)
+      ansible.builtin.apt:
+        name: zabbix-agent2
+        state: present
+        update_cache: true
+
+- name: Создать конфигурационный файл
+  ansible.builtin.template:
+    src: zabbix_agent2.conf.j2
+    dest: /etc/zabbix/zabbix_agent2.d/001_basic.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart zabbix-agent2
+
+# - name: Открыть порт 10050 в UFW для Zabbix-сервера (только если задан реальный IP)
+#   community.general.ufw:
+#     rule: allow
+#     port: "10050"
+#     proto: tcp
+#     src: "{{ zabbix_server }}"
+#     comment: "Allow Zabbix Server"
+#   when:
+#     - zabbix_manage_ufw | bool
+#     - ansible_facts['os_family'] == 'Debian'
+#     - zabbix_server | length > 0
+#     - zabbix_server != '127.0.0.1'
+#     - zabbix_server is regex('^[0-9a-fA-F.:/]+$')
+
+- name: Проверить, является ли текущий zabbix_server валидным внешним IP-адресом
+  ansible.builtin.set_fact:
+    zabbix_has_valid_ip: >-
+      {{
+        (zabbix_manage_ufw | bool) and
+        (zabbix_server | length > 0) and
+        (zabbix_server != '127.0.0.1') and
+        (zabbix_server is regex('^[0-9a-fA-F.:/]+$'))
+      }}
+
+- name: Собрать список всех текущих правил UFW для порта 10050
+  ansible.builtin.shell: |
+    set -o pipefail
+    ufw status | awk '/^10050\/tcp/ {print $3}'
+  args:
+    executable: /bin/bash
+  register: zabbix_existing_ufw_sources
+  changed_when: false
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Удалить устаревшие правила UFW для порта 10050 (если IP изменился или удален)
+  community.general.ufw:
+    rule: allow
+    port: "10050"
+    proto: tcp
+    src: "{{ item }}"
+    delete: true
+  loop: "{{ zabbix_existing_ufw_sources.stdout_lines | default([]) }}"
+  when:
+    - ansible_facts['os_family'] == 'Debian'
+    - item != (zabbix_server if zabbix_has_valid_ip else '')
+
+- name: Открыть порт 10050 в UFW для актуального Zabbix-сервера
+  community.general.ufw:
+    rule: allow
+    port: "10050"
+    proto: tcp
+    src: "{{ zabbix_server }}"
+    comment: "Allow Zabbix Server"
+  when:
+    - ansible_facts['os_family'] == 'Debian'
+    - zabbix_has_valid_ip | bool
+
+- name: Запустить и включить службу zabbix-agent2
+  ansible.builtin.service:
+    name: zabbix-agent2
+    state: started
+    enabled: true

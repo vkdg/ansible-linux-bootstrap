@@ -1,0 +1,57 @@
+# Управляется через Ansible (роль system_prep)
+# Если оболочка не интерактивная — ничего не делаем
+
+case $- in
+    *i*) ;;
+      *) return;;
+esac
+
+# Настройки истории команд
+HISTCONTROL=ignoreboth
+HISTSIZE=5000
+HISTFILESIZE=10000
+HISTTIMEFORMAT="%Y-%m-%d %H:%M:%S "
+shopt -s histappend
+shopt -s checkwinsize
+
+# Цветное приглашение (красный цвет для root, зеленый для обычных пользователей)
+if [ "$EUID" -eq 0 ]; then
+    PS1='\[\033[01;31m\]\u@\h\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\# '
+else
+    PS1='\[\033[01;32m\]\u@\h\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ '
+fi
+
+# Цветной вывод и базовые алиасы
+export LS_OPTIONS='--color=auto'
+eval "$(dircolors)"
+alias ls='ls $LS_OPTIONS'
+alias ll='ls $LS_OPTIONS -lah'
+alias l='ls $LS_OPTIONS -lA'
+alias grep='grep --color=auto'
+
+# Безопасность при работе с файлами
+alias rm='rm -i'
+alias cp='cp -i'
+alias mv='mv -i'
+
+# Функция для вывода всех cron задач у всех пользователей
+function allcrontab() {
+    for user in $(cut -d':' -f1 /etc/passwd); do
+        usercrontab=$(crontab -l -u ${user} 2>/dev/null)
+        if [ -n "${usercrontab}" ]; then
+            echo -e "${RED}====== Start crontab for user ${NC}${GREEN}${user}${NC} ${RED}======${NC}"
+            crontab -l -u ${user} | sed '/ *#/d; /^ *$/d'
+            echo -e "${RED}====== End crontab for user ${NC}${GREEN}${user}${NC} ${RED}========${NC}\n"
+        fi
+    done
+    for crond in $(ls -L1 /etc/cron.d); do
+        crondtab=$(cat "/etc/cron.d/${crond}" 2>/dev/null | egrep -Ev "^\s*(;|#|$)")
+        if [ -n "${crondtab}" ]; then
+            echo -e "${RED}====== Start cron.d ${NC}${GREEN}/etc/cron.d/${crond}${NC} ${RED}======${NC}"
+            echo "${crondtab}"
+            echo -e "${RED}====== End cron.d ${NC}${GREEN}/etc/cron.d${crond}${NC} ${RED}======${NC}\n"
+        fi
+    done
+}
+
+umask 022

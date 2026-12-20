@@ -1,0 +1,13 @@
+---
+system_timezone: "Europe/Moscow"
+
+system_locales:
+  - "en_US.UTF-8"
+
+system_default_locale: "en_US.UTF-8"
+
+system_bashrc_users:
+  - root
+
+system_manage_hostname: true
+system_hostname: "{{ inventory_hostname }}"

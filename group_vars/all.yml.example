@@ -1,0 +1,7 @@
+---
+ansible_user: root
+ansible_python_interpreter: /usr/bin/python3
+
+# Адрес Zabbix Server / Proxy (IP или FQDN)
+# оставить пустым "", если сервер еще не развернут
+zabbix_server_host: ""

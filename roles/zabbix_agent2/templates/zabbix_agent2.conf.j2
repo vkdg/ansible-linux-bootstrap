@@ -1,0 +1,14 @@
+# Управляется через Ansible (роль zabbix_agent2)
+PidFile=/run/zabbix/zabbix_agent2.pid
+LogFile=/var/log/zabbix/zabbix_agent2.log
+LogFileSize=0
+DebugLevel=3
+Timeout=30
+
+Server={{ zabbix_server }}
+ServerActive={{ zabbix_server_active }}
+Hostname={{ zabbix_hostname }}
+
+ControlSocket=/tmp/agent.sock
+
+DenyKey=system.run[*]

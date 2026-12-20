@@ -1,0 +1,20 @@
+// Управляется через Ansible (роль unattended_upgrades)
+Unattended-Upgrade::Origins-Pattern {
+    // Debian
+    "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+
+    // Ubuntu
+    "origin=Ubuntu,codename=${distro_codename}-security,label=Ubuntu";
+};
+
+Unattended-Upgrade::Package-Blacklist {
+{% for pkg in unattended_upgrades_package_blacklist %}
+    "{{ pkg }}";
+{% endfor %}
+};
+
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+Unattended-Upgrade::Remove-New-Unused-Dependencies "{{ 'true' if unattended_upgrades_remove_unused_dependencies else 'false' }}";
+Unattended-Upgrade::Remove-Unused-Dependencies "{{ 'true' if unattended_upgrades_remove_unused_dependencies else 'false' }}";
+
+Unattended-Upgrade::Automatic-Reboot "{{ 'true' if unattended_upgrades_automatic_reboot else 'false' }}";

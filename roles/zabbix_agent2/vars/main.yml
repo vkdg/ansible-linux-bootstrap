@@ -1,0 +1,16 @@
+---
+# Переключаемся на резервную версию 7.4, если ОС слишком старая для 8.0
+zabbix_use_fallback: >-
+  {{
+    (ansible_facts['distribution'] == 'Debian' and ansible_facts['distribution_major_version'] | int < 12) or
+    (ansible_facts['distribution'] == 'Ubuntu' and ansible_facts['distribution_version'] is version('22.04', '<'))
+  }}
+
+
+zabbix_effective_version: "{{ zabbix_fallback_version if zabbix_use_fallback else zabbix_version }}"
+
+zabbix_os_name: "{{ ansible_facts['distribution'] | lower }}"
+
+zabbix_deb_release_url: >-
+  https://repo.zabbix.com/zabbix/{{ zabbix_effective_version }}/release/{{ zabbix_os_name }}/pool/main/z/zabbix-release/zabbix-release_latest_{{ zabbix_effective_version
+  }}+{{ zabbix_os_name }}{{ ansible_facts['distribution_major_version'] }}_all.deb

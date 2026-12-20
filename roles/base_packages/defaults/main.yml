@@ -1,0 +1,12 @@
+---
+base_package_list:
+  - curl
+  - wget
+  - git
+  - htop
+  - jq
+  - tree
+  - net-tools
+  - dnsutils
+  - ca-certificates
+  - unzip

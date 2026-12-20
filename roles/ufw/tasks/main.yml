@@ -1,0 +1,27 @@
+---
+- name: Установить пакет ufw
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Настроить политики по-умолчанию (запретить входящие, разрешить исходящие)
+  community.general.ufw:
+    direction: "{{ item.direction }}"
+    policy: "{{ item.policy }}"
+  loop:
+    - { direction: "incoming", policy: "{{ ufw_default_incoming_policy }}" }
+    - { direction: "outgoing", policy: "{{ ufw_default_outgoing_policy }}" }
+
+- name: Применить базовые и дополнительные правила ufw
+  community.general.ufw:
+    rule: "{{ item.rule }}"
+    port: "{{ item.port }}"
+    proto: "{{ item.proto | default('tcp') }}"
+    comment: "{{ item.comment | default(omit) }}"
+  loop: "{{ ufw_rules + ufw_extra_rules }}"
+
+- name: Включить ufw и добавить в автозагрузку
+  community.general.ufw:
+    state: enabled

@@ -1,0 +1,33 @@
+---
+- name: Базовая подготовка и защита серверов Debian / Ubuntu
+  hosts: all
+  become: true
+
+  roles:
+    # 1. Базовая подготовка
+    - role: system_prep
+      tags: ["prep", "system"]
+
+    # 2. Базовый софт и логирование
+    - role: base_packages
+      tags: ["packages", "base"]
+
+    - role: journald
+      tags: ["journald", "logs", "system"]
+
+    - role: unattended_upgrades
+      tags: ["upgrades", "security"]
+
+    # 3. Безопасность
+    - role: ssh_setup
+      tags: ["ssh", "security"]
+
+    - role: fail2ban
+      tags: ["fail2ban", "security"]
+
+    - role: ufw
+      tags: ["ufw", "firewall", "security"]
+
+    # 4. Мониторинг
+    - role: zabbix_agent2
+      tags: ["monitoring", "zabbix"]

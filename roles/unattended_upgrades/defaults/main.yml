@@ -1,0 +1,12 @@
+---
+# Включить/отключить автоматическую установку патчей безопасности
+unattended_upgrades_enabled: true
+
+# Автоматическая перезагрузка после обновления ядра (лучше false, перезагрузки лучше делать вручную)
+unattended_upgrades_automatic_reboot: false
+
+# Автоматическое удаление неиспользуемых зависимостей после обновлений
+unattended_upgrades_remove_unused_dependencies: true
+
+# Пакеты, которые никогда не обновлять автоматически
+unattended_upgrades_package_blacklist: []

@@ -1,0 +1,15 @@
+---
+# Максимальный объем логов на диске
+journald_system_max_use: "500M"
+
+# Минимальный объем, который должен оставаться
+journald_system_keep_free: "1G"
+
+# Максимальный размер одного файла журнала перед ротацией
+journald_system_max_file_size: "50M"
+
+# Максимальный объем логов в оперативке до сброса на диск
+journald_runtime_max_use: "100M"
+
+# Максимальный срок хранения записей
+journald_max_retention_sec: "1month"

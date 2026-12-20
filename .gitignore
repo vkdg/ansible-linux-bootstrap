@@ -1,0 +1,11 @@
+.DS_Store
+*.retry
+*.log
+__pycache__/
+.history/
+.vscode/
+
+.vault_pass
+inventory.ini
+group_vars/all.yml
+.ansible/
