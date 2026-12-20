@@ -1,4 +1,13 @@
 ---
+- name: Проверить наличие публичного SSH-ключа на управляющем хосте
+  ansible.builtin.assert:
+    that:
+      - ssh_root_key_path is file
+    fail_msg: >-
+      Публичный SSH-ключ '{{ ssh_root_key_path }}' не найден на управляющем хосте.
+      Создайте ключ (ssh-keygen -t ed25519) или укажите путь через переменную ssh_root_key_path.
+    quiet: true
+
 - name: Добавить публичный ключ для root
   ansible.posix.authorized_key:
     user: root
@@ -16,7 +25,7 @@
 - name: Применить конфигурацию безопасности из шаблона
   ansible.builtin.template:
     src: 01-ansible-hardening.conf.j2
-    dest: /etc/ssh/sshd_config.d/01-production.conf
+    dest: /etc/ssh/sshd_config.d/01-ansible-hardening.conf
     owner: root
     group: root
     mode: "0644"

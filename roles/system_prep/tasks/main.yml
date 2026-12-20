@@ -4,7 +4,7 @@
     that:
       - system_hostname | length > 0
       - system_hostname | length <= 63
-      - system_hostname is regex('^[a-zAZ0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$')
+      - system_hostname is regex('^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$')
     fail_msg: >-
       Недопустимое имя хоста '{{ system_hostname }}'!
       Согласно стандарту RFC 1123, имя должно содержать только латинские буквы,

@@ -35,20 +35,6 @@
     mode: "0644"
   notify: Restart zabbix-agent2
 
-# - name: Открыть порт 10050 в UFW для Zabbix-сервера (только если задан реальный IP)
-#   community.general.ufw:
-#     rule: allow
-#     port: "10050"
-#     proto: tcp
-#     src: "{{ zabbix_server }}"
-#     comment: "Allow Zabbix Server"
-#   when:
-#     - zabbix_manage_ufw | bool
-#     - ansible_facts['os_family'] == 'Debian'
-#     - zabbix_server | length > 0
-#     - zabbix_server != '127.0.0.1'
-#     - zabbix_server is regex('^[0-9a-fA-F.:/]+$')
-
 - name: Проверить, является ли текущий zabbix_server валидным внешним IP-адресом
   ansible.builtin.set_fact:
     zabbix_has_valid_ip: >-
